@@ -12,7 +12,8 @@
 		{ href: '/dashboard', label: 'Tablero' },
 		{ href: '/clientes', label: 'Clientes' },
 		{ href: '/cotizaciones', label: 'Cotizaciones' },
-		{ href: '/cobranza', label: 'Cobranza' }
+		{ href: '/cobranza', label: 'Cobranza' },
+		{ href: '/reportes/mes', label: 'Reporte mensual' }
 	];
 
 	let isSignIn = $derived(
