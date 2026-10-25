@@ -202,3 +202,91 @@ export async function enviarCotizacionAprobada(cotizacion) {
 		return { enviado: false, motivo: 'error' };
 	}
 }
+
+// ---- Recordatorio de pago (US-019) ----
+
+// DATOS BANCARIOS FICTICIOS. Mientras `provisional` sea true, el correo se marca como prueba
+// y solo puede enviarse con el remitente de prueba de Resend (@resend.dev), que únicamente
+// entrega a la cuenta del despacho. Para usar datos reales hay que cambiar estos valores y
+// poner `provisional: false`.
+export const datosTransferencia = {
+	provisional: true,
+	banco: 'BANCO DE PRUEBA',
+	titular: 'TITULAR DE PRUEBA (NO REAL)',
+	clabe: '000000000000000000'
+};
+
+export function esRemitenteDePrueba(valor) {
+	return /@resend\.dev>?\s*$/i.test(String(valor ?? '').trim());
+}
+
+export function envioDeRecordatorioPermitido(de = remitente(), configurado = correoConfigurado()) {
+	if (!configurado) return { permitido: false, motivo: 'sin-configurar' };
+	if (datosTransferencia.provisional && !esRemitenteDePrueba(de)) {
+		return { permitido: false, motivo: 'datos-de-prueba' };
+	}
+	return { permitido: true, motivo: null };
+}
+
+export function asuntoRecordatorioPago(recordatorio) {
+	const marca = datosTransferencia.provisional ? '[PRUEBA] ' : '';
+	return `${marca}Recordatorio de pago: cotización ${recordatorio.numero}`;
+}
+
+export function htmlRecordatorioPago(recordatorio) {
+	const marca = recordatorio.incluyeLogo
+		? `<img src="cid:logo-gestorpyme" alt="" width="40" height="40" style="display:block;border:0;border-radius:8px;background:#ffffff;" />`
+		: '';
+	const avisoPrueba = datosTransferencia.provisional
+		? `<tr><td style="padding:16px 32px 0;">
+<div style="background:#fef2f2;border:2px solid #dc2626;border-radius:8px;padding:12px 14px;color:#991b1b;font-size:14px;font-weight:700;line-height:1.4;">CORREO DE PRUEBA. Los datos bancarios de este mensaje son ficticios. No realice ningún pago.</div>
+</td></tr>`
+		: '';
+	const fila = (etiqueta, valor, fuerte = false) => `<tr>
+<td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:14px;">${escapar(etiqueta)}</td>
+<td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:right;color:#0f172a;font-size:${fuerte ? '16' : '14'}px;${fuerte ? 'font-weight:700;' : ''}">${escapar(valor)}</td>
+</tr>`;
+
+	return `${cabeceraDocumento(marca)}
+${avisoPrueba}
+<tr><td style="padding:28px 32px 8px;color:#0f172a;font-size:16px;line-height:1.5;">
+Hola ${escapar(recordatorio.cliente.nombre)}:
+<p style="margin:12px 0 0;">Le escribimos para recordarle amablemente que la cotización <strong>${escapar(recordatorio.numero)}</strong>, con fecha ${escapar(recordatorio.fechaCotizacion)}, tiene un saldo pendiente de pago.</p>
+</td></tr>
+<tr><td style="padding:8px 32px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #e2e8f0;">
+${fila('Total de la cotización', formatoMxn(recordatorio.total))}
+${fila('Pagado', formatoMxn(recordatorio.pagado))}
+${fila('Saldo pendiente', formatoMxn(recordatorio.pendiente), true)}
+</table>
+</td></tr>
+<tr><td style="padding:20px 32px 0;">
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px;">
+<p style="margin:0 0 8px;color:#0f172a;font-size:14px;font-weight:700;">Datos para transferencia</p>
+<p style="margin:0;color:#334155;font-size:14px;line-height:1.7;">Banco: ${escapar(datosTransferencia.banco)}<br>Titular: ${escapar(datosTransferencia.titular)}<br>CLABE: ${escapar(datosTransferencia.clabe)}<br>Referencia: ${escapar(recordatorio.numero)}</p>
+</div>
+</td></tr>
+<tr><td style="padding:20px 32px 0;color:#334155;font-size:14px;line-height:1.5;">Si ya realizó el pago, le agradecemos ignorar este mensaje o responder con su comprobante. Gracias por su confianza.</td></tr>
+${pieDocumento()}`;
+}
+
+export async function enviarRecordatorioPago(recordatorio) {
+	const permiso = envioDeRecordatorioPermitido();
+	if (!permiso.permitido) return { enviado: false, motivo: permiso.motivo };
+
+	const logo = logoInline();
+	try {
+		const resend = new Resend(claveResend());
+		const { error } = await resend.emails.send({
+			from: remitente(),
+			to: recordatorio.cliente.correo,
+			subject: asuntoRecordatorioPago(recordatorio),
+			html: htmlRecordatorioPago({ ...recordatorio, incluyeLogo: Boolean(logo) }),
+			attachments: logo ? [logo] : undefined
+		});
+		if (error) return { enviado: false, motivo: 'error' };
+		return { enviado: true, motivo: 'enviado' };
+	} catch {
+		return { enviado: false, motivo: 'error' };
+	}
+}

@@ -13,6 +13,7 @@
 		etiquetaEstadoCotizacion,
 		transicionesCotizacion
 	} from '#lib/cotizaciones.js';
+	import { esRecordatorio, formatoFechaHora } from '#lib/recordatorio.js';
 
 	let { data, form } = $props();
 	const cotizacion = $derived(data.cotizacion);
@@ -324,12 +325,16 @@
 			{#each cotizacion.historial as registro (registro.id)}
 				<li class="border-b border-slate-100 pb-3 last:border-0">
 					<p class="font-medium text-slate-900">
-						{registro.estadoAnterior
-							? `${etiquetaEstadoCotizacion[registro.estadoAnterior]} → ${etiquetaEstadoCotizacion[registro.estadoNuevo]}`
-							: etiquetaEstadoCotizacion[registro.estadoNuevo]}
+						{esRecordatorio(registro)
+							? 'Recordatorio de pago'
+							: registro.estadoAnterior
+								? `${etiquetaEstadoCotizacion[registro.estadoAnterior]} → ${etiquetaEstadoCotizacion[registro.estadoNuevo]}`
+								: etiquetaEstadoCotizacion[registro.estadoNuevo]}
 					</p>
 					<p class="text-slate-600">
-						{formatoFecha(registro.creadoEn)}
+						{esRecordatorio(registro)
+							? formatoFechaHora(registro.creadoEn)
+							: formatoFecha(registro.creadoEn)}
 						· {registro.usuarioId ? `Usuario ${registro.usuarioId}` : 'Usuario no registrado'}
 					</p>
 					{#if registro.nota}

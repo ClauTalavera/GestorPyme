@@ -195,6 +195,7 @@ export async function listarCobranza(ahora = new Date()) {
 			id: cotizacion.id,
 			numero: cotizacion.numero,
 			estado: cotizacion.estado,
+			clienteId: cotizacion.clienteId,
 			clienteNombre: cotizacion.cliente.empresa
 				? `${cotizacion.cliente.nombre} · ${cotizacion.cliente.empresa}`
 				: cotizacion.cliente.nombre,
