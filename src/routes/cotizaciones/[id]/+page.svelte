@@ -43,14 +43,35 @@
 				</span>
 			</p>
 		</div>
-		{#if cotizacion.estado === 'BORRADOR'}
+		<div class="flex flex-wrap items-center gap-2">
 			<a
-				href={resolve('/cotizaciones/[id]/editar', { id: cotizacion.id })}
-				class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800"
+				href={resolve('/cotizaciones/[id]/pdf', { id: cotizacion.id })}
+				download
+				class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
 			>
-				Editar
+				<svg
+					aria-hidden="true"
+					viewBox="0 0 20 20"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.8"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					class="size-4"
+				>
+					<path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 16h12" />
+				</svg>
+				Descargar PDF
 			</a>
-		{/if}
+			{#if cotizacion.estado === 'BORRADOR'}
+				<a
+					href={resolve('/cotizaciones/[id]/editar', { id: cotizacion.id })}
+					class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800"
+				>
+					Editar
+				</a>
+			{/if}
+		</div>
 	</div>
 
 	{#if data.aviso}
