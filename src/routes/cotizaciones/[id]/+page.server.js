@@ -12,6 +12,10 @@ const avisos = {
 	'sin-correo':
 		'La cotización quedó enviada. El correo no se envió porque Resend todavía no está configurado.',
 	'correo-fallo': 'La cotización quedó enviada, pero el correo no pudo enviarse.',
+	aprobada: 'La cotización quedó aprobada y el correo de aprobación salió al cliente.',
+	'aprobada-sin-correo':
+		'La cotización quedó aprobada. El correo no se envió porque Resend todavía no está configurado.',
+	'aprobada-correo-fallo': 'La cotización quedó aprobada, pero el correo no pudo enviarse.',
 	pago: 'El pago se registró.',
 	pagada: 'El pago se registró y la cotización quedó pagada.',
 	'pago-eliminado': 'El pago se eliminó y el saldo se actualizó.'
@@ -41,6 +45,11 @@ export const actions = {
 			if (resultado.correo?.motivo === 'sin-configurar') aviso = 'sin-correo';
 			else if (resultado.correo?.motivo === 'error') aviso = 'correo-fallo';
 			else aviso = 'enviada';
+		}
+		if (estado === 'APROBADA') {
+			if (resultado.correo?.motivo === 'sin-configurar') aviso = 'aprobada-sin-correo';
+			else if (resultado.correo?.motivo === 'error') aviso = 'aprobada-correo-fallo';
+			else aviso = 'aprobada';
 		}
 
 		redirect(303, `/cotizaciones/${params.id}?aviso=${aviso}`);

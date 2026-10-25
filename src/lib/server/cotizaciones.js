@@ -8,7 +8,11 @@ import {
 	pesosDesdeCentavos,
 	puedeTransicionar
 } from '#lib/cotizaciones.js';
-import { enviarCotizacionEnviada, notaDeFalloCorreo } from '#lib/server/correo.js';
+import {
+	enviarCotizacionAprobada,
+	enviarCotizacionEnviada,
+	notaDeFalloCorreo
+} from '#lib/server/correo.js';
 import { prisma } from '#lib/server/prisma.js';
 
 const fechaPattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -339,22 +343,36 @@ export async function cambiarEstadoCotizacion(id, estadoNuevo, usuarioId, origen
 		return { ok: false, mensaje: 'Esa transición de estado no está permitida.' };
 	}
 
-	const [, historial] = await prisma.$transaction([
-		prisma.cotizacion.update({ where: { id }, data: { estado: estadoNuevo } }),
-		prisma.historialCot.create({
+	// El cambio solo procede si el estado sigue siendo el que leímos. Así, dos solicitudes
+	// al mismo tiempo (por ejemplo, un doble clic) no repiten el cambio ni el correo.
+	const historial = await prisma.$transaction(async (tx) => {
+		const cambio = await tx.cotizacion.updateMany({
+			where: { id, estado: actual.estado },
+			data: { estado: estadoNuevo }
+		});
+		if (cambio.count === 0) return null;
+		return tx.historialCot.create({
 			data: {
 				cotizacionId: id,
 				estadoAnterior: actual.estado,
 				estadoNuevo,
 				usuarioId
 			}
-		})
-	]);
+		});
+	});
+	if (!historial) {
+		return {
+			ok: false,
+			mensaje: 'La cotización ya cambió de estado. Actualiza la página para ver el estado actual.'
+		};
+	}
 
-	if (estadoNuevo !== 'ENVIADA') return { ok: true, correo: null };
+	if (estadoNuevo !== 'ENVIADA' && estadoNuevo !== 'APROBADA') return { ok: true, correo: null };
 
 	const enlaceInterno = origen ? new URL(`/cotizaciones/${id}`, origen).href : '';
-	const correo = await enviarCotizacionEnviada({
+	const enviarCorreo =
+		estadoNuevo === 'APROBADA' ? enviarCotizacionAprobada : enviarCotizacionEnviada;
+	const correo = await enviarCorreo({
 		numero: actual.numero,
 		subtotal: numero(actual.subtotal),
 		iva: numero(actual.iva),
