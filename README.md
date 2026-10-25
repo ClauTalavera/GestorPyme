@@ -1,56 +1,49 @@
-# sv
+# GestorPyme
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Aplicación web privada para un despacho contable. Permite administrar clientes, cotizaciones, pagos y cobranza, enviar correos y consultar un tablero y un reporte mensual.
 
-## Creating a project
+Proyecto del curso **Programación Asistida con Inteligencia Artificial**.
 
-If you're seeing this, you've probably already done this step. Congrats!
+## Qué incluye
 
-```sh
-# create a new project
-npx sv create my-app
-```
+- Inicio de sesión con Google (Clerk).
+- Clientes: alta, edición, búsqueda, perfil y desactivación sin borrar el historial.
+- Cotizaciones: conceptos, IVA 16 %, folio automático, estados, PDF y filtros.
+- Pagos y cobranza: pagos parciales, cartera pendiente y recordatorio de pago.
+- Correos al enviar o aprobar una cotización (Resend).
+- Tablero con indicadores y reporte mensual exportable a CSV.
 
-To recreate this project with the same configuration:
+## Tecnologías
 
-```sh
-# recreate this project
-npx sv@1.1.1 create --template minimal --no-types --add prettier eslint tailwindcss="plugins:none" --install npm .
-```
+- SvelteKit (JavaScript) y Tailwind CSS
+- Prisma sobre PostgreSQL (Supabase)
+- Clerk, Resend, Zod y pdf-lib
+- Publicación en Render con `@sveltejs/adapter-node`
 
-## Adding features
+## Cómo correrlo en local
 
-Add features to your project with `sv add`:
+1. Copia `.env.example` a `.env` y completa los valores reales.
+2. Instala dependencias: `npm install`
+3. Genera el cliente de Prisma: `npx prisma generate`
+4. Arranca el servidor: `npm run dev`
 
-```sh
-npx sv add
-```
+Variables que espera el proyecto (solo los nombres):
 
-For example, to add Tailwind CSS:
+- `DATABASE_URL`
+- `PUBLIC_CLERK_PUBLISHABLE_KEY`
+- `CLERK_SECRET_KEY`
+- `PUBLIC_CLERK_SIGN_IN_URL`
+- `PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL`
+- `PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL`
+- `RESEND_API_KEY`
+- `FROM_EMAIL`
 
-```sh
-npx sv add tailwindcss
-```
+No subas el archivo `.env`. No contiene el repositorio claves reales.
 
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
+## Compilación
 
 ```sh
 npm run build
 ```
 
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+En Render el build es `npm install && npx prisma generate && npm run build` y el arranque es `node build/index.js`.
