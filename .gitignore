@@ -1,0 +1,27 @@
+node_modules
+
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+/.svelte-kit
+/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env y credenciales. El ejemplo no contiene claves reales.
+.env
+.env.*
+!.env.example
+*.pem
+credentials.json
+
+# Foto original. La aplicación usa static/logo-gestorpyme.png.
+static/WhatsApp Image 2026-10-24 at 4.38.02 PM.jpeg
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
